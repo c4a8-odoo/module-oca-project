@@ -1,15 +1,16 @@
 # Copyright 2026 glueckkanja AG
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
-from odoo.tests import Form
-from odoo.tests.common import TransactionCase
+from odoo import Command
+from odoo.tests import Form, new_test_user
+
+from odoo.addons.base.tests.common import BaseCommon
 
 
-class TestSaleProjectReuse(TransactionCase):
+class TestSaleProjectReuse(BaseCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.plan = cls.env["account.analytic.plan"].create({"name": "Projects Plan"})
         cls.project = cls.env["project.project"].create(
             {
                 "name": "Customer project to reuse",
@@ -63,41 +64,32 @@ class TestSaleProjectReuse(TransactionCase):
                 "partner_id": (partner or self.contact).id,
                 "project_id": project.id if project else False,
                 "order_line": [
-                    (
-                        0,
-                        0,
+                    Command.create(
                         {
                             "product_id": product.id,
                             "product_uom_qty": 1,
                             "price_unit": product.list_price,
-                        },
+                        }
                     )
                 ],
             }
         )
         return order
 
-    def test_reuse_project_visible(self):
-        product = self.product_reuse.product_tmpl_id
-        self.assertTrue(
-            product.reuse_project_visible,
-            "Reuse Project must be visible for 'Project & Task' products",
-        )
-        for service_tracking in ("task_global_project", "no"):
-            product.service_tracking = service_tracking
+    def test_product_form_reuse_project(self):
+        with Form(self.env["product.template"]) as product_form:
+            product_form.name = "Service"
+            product_form.type = "service"
+            product_form.service_tracking = "task_in_project"
+            product_form.reuse_project = True
+            product_form.service_tracking = "no"
             self.assertFalse(
-                product.reuse_project_visible,
-                f"Reuse Project must be hidden for '{service_tracking}' products",
+                product_form.reuse_project,
+                "Reuse Project must be cleared when it no longer applies",
             )
-
-    def test_onchange_clears_reuse_project(self):
-        product = self.product_reuse.product_tmpl_id
-        product.service_tracking = "no"
-        product._onchange_service_tracking_reuse_project()
-        self.assertFalse(
-            product.reuse_project,
-            "Reuse Project must be cleared when it no longer applies",
-        )
+            # Setting a field that is invisible in the form raises
+            with self.assertRaises(AssertionError):
+                product_form.reuse_project = True
 
     def test_onchange_sets_project_from_commercial_partner(self):
         self.customer.reuse_project_id = self.project
@@ -153,8 +145,17 @@ class TestSaleProjectReuse(TransactionCase):
         )
 
     def test_partner_learns_project(self):
-        order = self._create_order(self.product_reuse)
+        # Salesmen have no write access on the customer
+        salesman = new_test_user(
+            self.env, login="salesman", groups="sales_team.group_sale_salesman"
+        )
+        order_form = Form(self.env["sale.order"].with_user(salesman))
+        order_form.partner_id = self.contact
+        with order_form.order_line.new() as line_form:
+            line_form.product_id = self.product_reuse
+        order = order_form.save()
         order.action_confirm()
+        order = order.sudo()
         self.assertTrue(
             order.project_id,
             "Confirming the order must have generated a project",
@@ -185,16 +186,6 @@ class TestSaleProjectReuse(TransactionCase):
         )
 
     def test_no_reuse_product(self):
-        self.customer.reuse_project_id = self.project
-        order = self._create_order(self.product_no_reuse)
-        order.action_confirm()
-        self.assertNotEqual(
-            order.project_id,
-            self.project,
-            "The project of the customer must not be reused without a flagged product",
-        )
-
-    def test_no_reuse_product_generates_its_own_project(self):
         order = self._create_order(self.product_no_reuse, project=self.other_project)
         order.action_confirm()
         self.assertNotEqual(
@@ -202,11 +193,15 @@ class TestSaleProjectReuse(TransactionCase):
             self.other_project,
             "Odoo must keep generating a project without a flagged product",
         )
-
-    def test_no_reuse_product_does_not_learn(self):
-        order = self._create_order(self.product_no_reuse)
-        order.action_confirm()
         self.assertFalse(
             self.customer.reuse_project_id,
             "The project must not be remembered without a flagged product",
+        )
+        self.customer.reuse_project_id = self.project
+        order_2 = self._create_order(self.product_no_reuse)
+        order_2.action_confirm()
+        self.assertNotEqual(
+            order_2.project_id,
+            self.project,
+            "The project of the customer must not be reused without a flagged product",
         )
