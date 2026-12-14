@@ -4,7 +4,8 @@ belongs to a customer.
 
 This module adds that notion:
 
-- a *Reuse Project* field on the customer, holding the project to reuse,
+- a *Reuse Project* field on the customer, holding the project to reuse in
+  each company,
 - a *Reuse Project* flag on the product,
 - when a flagged product is added to a sales order, the customer's project is
   proposed as the project of that order,

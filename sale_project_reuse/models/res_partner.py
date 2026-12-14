@@ -9,9 +9,12 @@ class ResPartner(models.Model):
 
     reuse_project_id = fields.Many2one(
         "project.project",
+        company_dependent=True,
+        check_company=True,
         domain=[("allow_billable", "=", True), ("is_template", "=", False)],
         copy=False,
-        help="Project reused as the project of new sales orders of this customer. "
-        "If left empty, it is filled with the project of the first confirmed "
-        "sales order containing a product flagged 'Reuse Project'.",
+        help="Project reused as the project of new sales orders of this customer "
+        "in the current company. If left empty, it is filled with the project of "
+        "the first confirmed sales order containing a product flagged "
+        "'Reuse Project'.",
     )

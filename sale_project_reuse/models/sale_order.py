@@ -7,22 +7,30 @@ from odoo import api, models
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    def _get_reuse_project_partner(self):
+        """Customer holding the project to reuse, in the company of the order."""
+        self.ensure_one()
+        return self.partner_id.commercial_partner_id.with_company(self.company_id)
+
     def _apply_reuse_project(self):
         """Set the customer's project on the order, without overwriting."""
         self.ensure_one()
         if self.project_id or not self.order_line._get_reuse_project_lines():
             return
-        self.project_id = self.partner_id.commercial_partner_id.reuse_project_id
+        self.project_id = self._get_reuse_project_partner().reuse_project_id
 
     def _remember_reuse_project(self):
         """Store the project of the order as the customer's project to reuse."""
         self.ensure_one()
-        partner = self.partner_id.commercial_partner_id
+        partner = self._get_reuse_project_partner()
         if (
             partner.reuse_project_id
             or not self.project_id
             or not self.order_line._get_reuse_project_lines()
         ):
+            return
+        project_company = self.project_id.sudo().company_id
+        if project_company and project_company != self.company_id:
             return
         # Salesmen may not have write access on the customer
         partner.sudo().reuse_project_id = self.project_id

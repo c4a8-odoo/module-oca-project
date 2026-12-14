@@ -38,8 +38,8 @@ project belongs to a customer.
 
 This module adds that notion:
 
--  a *Reuse Project* field on the customer, holding the project to
-   reuse,
+-  a *Reuse Project* field on the customer, holding the project to reuse
+   in each company,
 -  a *Reuse Project* flag on the product,
 -  when a flagged product is added to a sales order, the customer's
    project is proposed as the project of that order,
@@ -67,7 +67,8 @@ Optionally, to reuse a project that already exists:
 2. In the *Sales & Purchase* tab, set *Reuse Project*.
 
 The field is only shown on the customer company, since the project is
-shared by all its contacts.
+shared by all its contacts. It is company-dependent: in a multi-company
+database, each company has its own project for the same customer.
 
 Usage
 =====

@@ -8,4 +8,5 @@ Optionally, to reuse a project that already exists:
 2.  In the *Sales & Purchase* tab, set *Reuse Project*.
 
 The field is only shown on the customer company, since the project is shared by
-all its contacts.
+all its contacts. It is company-dependent: in a multi-company database, each
+company has its own project for the same customer.

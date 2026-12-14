@@ -380,8 +380,8 @@ a service that tracks a project, and there is no place to record which
 project belongs to a customer.</p>
 <p>This module adds that notion:</p>
 <ul class="simple">
-<li>a <em>Reuse Project</em> field on the customer, holding the project to
-reuse,</li>
+<li>a <em>Reuse Project</em> field on the customer, holding the project to reuse
+in each company,</li>
 <li>a <em>Reuse Project</em> flag on the product,</li>
 <li>when a flagged product is added to a sales order, the customer’s
 project is proposed as the project of that order,</li>
@@ -418,7 +418,8 @@ orders reuse it.</li>
 <li>In the <em>Sales &amp; Purchase</em> tab, set <em>Reuse Project</em>.</li>
 </ol>
 <p>The field is only shown on the customer company, since the project is
-shared by all its contacts.</p>
+shared by all its contacts. It is company-dependent: in a multi-company
+database, each company has its own project for the same customer.</p>
 </div>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-2">Usage</a></h2>

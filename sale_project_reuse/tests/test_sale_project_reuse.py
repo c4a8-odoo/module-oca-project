@@ -58,9 +58,11 @@ class TestSaleProjectReuse(BaseCommon):
             }
         )
 
-    def _create_order(self, product, partner=None, project=None):
+    def _create_order(self, product, partner=None, project=None, company=None):
+        company = company or self.env.company
         order = self.env["sale.order"].create(
             {
+                "company_id": company.id,
                 "partner_id": (partner or self.contact).id,
                 "project_id": project.id if project else False,
                 "order_line": [
@@ -204,4 +206,27 @@ class TestSaleProjectReuse(BaseCommon):
             order_2.project_id,
             self.project,
             "The project of the customer must not be reused without a flagged product",
+        )
+
+    def test_reuse_project_per_company(self):
+        company_2 = self.env["res.company"].create({"name": "Second Company"})
+        self.env.user.company_ids += company_2
+        self.project.company_id = self.env.company
+        self.customer.reuse_project_id = self.project
+        order = self._create_order(self.product_reuse, company=company_2)
+        order.action_confirm()
+        self.assertNotEqual(
+            order.order_line.task_id.project_id,
+            self.project,
+            "The task must not land in the project of another company",
+        )
+        self.assertEqual(
+            self.customer.with_company(company_2).reuse_project_id,
+            order.project_id,
+            "Each company must remember its own project",
+        )
+        self.assertEqual(
+            self.customer.reuse_project_id,
+            self.project,
+            "The project of the other company must be kept",
         )
