@@ -19,6 +19,21 @@ class SaleOrder(models.Model):
             return
         self.project_id = self._get_reuse_project_partner().reuse_project_id
 
+    def _reset_reuse_project(self):
+        """Take back a project which is the project to reuse of another customer."""
+        self.ensure_one()
+        partner = self._get_reuse_project_partner()
+        if (
+            not self.project_id
+            or self.project_id == partner.reuse_project_id
+            or not self.order_line._get_reuse_project_lines()
+        ):
+            return
+        if partner.search_count(
+            [("reuse_project_id", "in", self.project_id.ids)], limit=1
+        ):
+            self.project_id = False
+
     def _remember_reuse_project(self):
         """Store the project of the order as the customer's project to reuse."""
         self.ensure_one()
@@ -35,8 +50,14 @@ class SaleOrder(models.Model):
         # Salesmen may not have write access on the customer
         partner.sudo().reuse_project_id = self.project_id
 
-    @api.onchange("order_line", "partner_id")
+    @api.onchange("order_line")
     def _onchange_order_line_reuse_project(self):
+        self._apply_reuse_project()
+
+    @api.onchange("partner_id")
+    def _onchange_partner_id_reuse_project(self):
+        """Propose the project of the new customer instead of the previous one."""
+        self._reset_reuse_project()
         self._apply_reuse_project()
 
     def _action_confirm(self):

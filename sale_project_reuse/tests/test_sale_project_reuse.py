@@ -208,6 +208,45 @@ class TestSaleProjectReuse(BaseCommon):
             "The project of the customer must not be reused without a flagged product",
         )
 
+    def test_customer_change_takes_project_back(self):
+        self.customer.reuse_project_id = self.project
+        other_customer = self.env["res.partner"].create(
+            {"name": "Other Customer", "is_company": True}
+        )
+        order_form = Form(self.env["sale.order"])
+        order_form.partner_id = self.contact
+        with order_form.order_line.new() as line_form:
+            line_form.product_id = self.product_reuse
+        self.assertEqual(order_form.project_id, self.project)
+        order_form.partner_id = other_customer
+        self.assertFalse(
+            order_form.project_id,
+            "The project of the previous customer must not be kept",
+        )
+        order = order_form.save()
+        order.action_confirm()
+        self.assertEqual(
+            other_customer.reuse_project_id,
+            order.project_id,
+            "The project of the order must be remembered on its customer",
+        )
+        self.assertNotEqual(
+            order.order_line.task_id.project_id,
+            self.project,
+            "The task must not land in the project of the previous customer",
+        )
+        # Switching between two customers having a project proposes the right one
+        order_form = Form(self.env["sale.order"])
+        order_form.partner_id = self.contact
+        with order_form.order_line.new() as line_form:
+            line_form.product_id = self.product_reuse
+        order_form.partner_id = other_customer
+        self.assertEqual(
+            order_form.project_id,
+            other_customer.reuse_project_id,
+            "The project of the new customer must be proposed",
+        )
+
     def test_reuse_project_per_company(self):
         company_2 = self.env["res.company"].create({"name": "Second Company"})
         self.env.user.company_ids += company_2

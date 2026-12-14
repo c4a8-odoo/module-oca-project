@@ -86,7 +86,10 @@ Usage
    project is generated.
 
 A project already set on the quotation is never replaced, and is reused
-the same way.
+the same way. The only exception is a change of the customer of the
+quotation: a project which is the *Reuse Project* of another customer is
+then replaced by the one of the new customer, or removed when that
+customer has none yet.
 
 Bug Tracker
 ===========
