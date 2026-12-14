@@ -293,3 +293,23 @@ class TestSaleProjectReuse(BaseCommon):
             self.other_project,
             "The task must still be created in the global project of the product",
         )
+
+    def test_reused_project_keeps_its_company(self):
+        self.project.company_id = self.env.company
+        self.customer.reuse_project_id = self.project
+        self.product_reuse.project_template_id = self.env["project.project"].create(
+            {
+                "name": "Project template shared between companies",
+                "is_template": True,
+                "company_id": False,
+            }
+        )
+        order = self._create_order(self.product_reuse)
+        order.action_confirm()
+        self.assertEqual(order.order_line.task_id.project_id, self.project)
+        self.assertEqual(
+            self.project.company_id,
+            self.env.company,
+            "The company of a reused project must not be replaced by the one of "
+            "the project template",
+        )

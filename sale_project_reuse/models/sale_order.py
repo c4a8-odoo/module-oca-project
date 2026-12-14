@@ -62,9 +62,18 @@ class SaleOrder(models.Model):
 
     def _action_confirm(self):
         """Reuse the customer's project, or remember the one of this order."""
+        reused_project_companies = {}
         for order in self:
             order._apply_reuse_project()
+            if order.project_id and order.order_line._get_reuse_project_lines():
+                project = order.project_id.sudo()
+                reused_project_companies[project] = project.company_id
         res = super()._action_confirm()
+        # Odoo sets the company of the project template of a product on the only
+        # project of an order: a reused project is not generated from it
+        for project, company in reused_project_companies.items():
+            if project.company_id != company:
+                project.company_id = company
         for order in self:
             order._remember_reuse_project()
         return res
