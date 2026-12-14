@@ -112,7 +112,7 @@ Authors
 Contributors
 ------------
 
--  Christoph Rogos (`glueckkanja AG <https://www.glueckkanja.com/>`__)
+-  Christopher Rogos (`glueckkanja AG <https://www.glueckkanja.com/>`__)
 
 Maintainers
 -----------

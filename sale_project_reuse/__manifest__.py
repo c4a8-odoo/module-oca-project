@@ -10,6 +10,7 @@
     "website": "https://github.com/OCA/project",
     "license": "AGPL-3",
     "category": "Sales",
+    "development_status": "Beta",
     "depends": ["sale_project"],
     "data": [
         "views/product_template_views.xml",
