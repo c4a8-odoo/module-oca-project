@@ -16,14 +16,23 @@ class ProductTemplate(models.Model):
         export_string_translation=False,
     )
 
-    @api.depends("service_tracking", "project_template_id")
+    @api.model
+    def _get_reuse_project_service_trackings(self):
+        """Values of *Create on Order* creating tasks in the project of the order.
+
+        ``copy_tasks_in_project`` is the value added by ``sale_project_copy_tasks``,
+        which is no dependency of this module: it is ignored when that module is
+        not installed. Extend this method to support other values.
+        """
+        return ["task_in_project", "project_only", "copy_tasks_in_project"]
+
+    @api.depends("service_tracking")
     def _compute_reuse_project_visible(self):
+        service_trackings = self._get_reuse_project_service_trackings()
         for product in self:
-            product.reuse_project_visible = product.service_tracking in [
-                "task_in_project",
-                "project_only",
-                "copy_tasks_in_project",
-            ]
+            product.reuse_project_visible = (
+                product.service_tracking in service_trackings
+            )
 
     @api.onchange("service_tracking")
     def _onchange_service_tracking_reuse_project(self):

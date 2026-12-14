@@ -269,3 +269,27 @@ class TestSaleProjectReuse(BaseCommon):
             self.project,
             "The project of the other company must be kept",
         )
+
+    def test_flag_ignored_when_not_applicable(self):
+        # A write does not trigger the onchange clearing the flag
+        self.product_reuse.write(
+            {
+                "service_tracking": "task_global_project",
+                "project_id": self.other_project.id,
+            }
+        )
+        order = self._create_order(self.product_reuse)
+        order.action_confirm()
+        self.assertEqual(order.order_line.task_id.project_id, self.other_project)
+        self.assertFalse(
+            self.customer.reuse_project_id,
+            "The global project of a product must not be remembered",
+        )
+        self.customer.reuse_project_id = self.project
+        order_2 = self._create_order(self.product_reuse)
+        order_2.action_confirm()
+        self.assertEqual(
+            order_2.order_line.task_id.project_id,
+            self.other_project,
+            "The task must still be created in the global project of the product",
+        )

@@ -8,8 +8,15 @@ class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
     def _get_reuse_project_lines(self):
-        """Lines whose product asks to reuse the project of the customer."""
-        return self.filtered("product_id.reuse_project")
+        """Lines whose product asks to reuse the project of the customer.
+
+        The flag is only cleared in the product form: it is ignored on products
+        whose *Create on Order* no longer supports it.
+        """
+        return self.filtered(
+            lambda line: line.product_id.reuse_project
+            and line.product_id.reuse_project_visible
+        )
 
     def _timesheet_service_generation(self):
         """Reuse the project of the order instead of generating a new one.
